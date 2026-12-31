@@ -227,7 +227,6 @@ def main():
 		table_decodage_str = ecrire_table_decodage(table_decodage)
 		taux_compression, gain = calculer_taux_compression_et_gain(texte, flux_binaire)
 		print(
-			f"Arbre de Huffman : {arbre}\n\n"
 			f"Flux binaire encodé : {flux_binaire}\n\n"
 			f"Table de décodage : {table_decodage_str}\n\n"
 			f"Taux de compression : {taux_compression:.1%}  Gain : {gain:.1%}\n"

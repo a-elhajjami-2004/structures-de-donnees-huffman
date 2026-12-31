@@ -28,7 +28,7 @@ def action_encoder():
     zone_table.insert(tk.END, table_str)
 
     # Calcul du taux de compression (8 bits par caractère en ASCII)
-    taille_orig = len(texte) * 8
+    taille_orig = len(texte.encode("utf-8")) * 8
     taille_comp = len(flux_binaire)
     taux = taille_comp / taille_orig if taille_orig > 0 else 0
     gain = (1 - taux) * 100
