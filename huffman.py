@@ -12,9 +12,8 @@ class HuffmanLeaf:
 			return self.weight < other.weight
 		return NotImplemented
 
-	# def __repr__(self):
-	# 	return f"({self.weight}, {self.character})"
-
+	def __repr__(self):
+		return f"({self.weight}, {repr(self.character)})"
 
 class HuffmanInnerNode:
 	def __init__(self, left, right):
@@ -30,8 +29,8 @@ class HuffmanInnerNode:
 			return self.weight < other.weight
 		return NotImplemented
 
-	# def __repr__(self):
-	# 	return f"({self.weight}, {self.left}, {self.right})"
+	def __repr__(self):
+		return f"({self.weight}, {self.left}, {self.right})"
 
 
 def construire_feuilles(texte):
@@ -40,7 +39,7 @@ def construire_feuilles(texte):
 	heapq.heapify(leaves)
 	return leaves
 
-
+"""Fusionne progressivement les deux nœuds de plus faible poids jusqu'à obtenir la racine de l'arbre de Huffman."""
 def construire_arbre_huffman(feuilles):
 	noeuds = feuilles.copy()
 	if not noeuds: return HuffmanInnerNode(None, None)
@@ -57,36 +56,66 @@ def construire_arbre_huffman(feuilles):
 
 	return noeuds[0]
 
-
-def encoder_texte(texte):
-	feuille = construire_feuilles(texte)
-	arbre = construire_arbre_huffman(feuille)
-	flux_binaire: str
-	...
-	return flux_binaire, arbre
-
-
+"""Parcourt l'arbre une seule fois (0 à gauche, 1 à droite) pour générer le dictionnaire {code_binaire: caractère}."""
 def construire_table_de_decodage(arbre_huffman):
 	table: dict[str, str] = {}
-	...
-	return table
 
+	def parcourir(noeud, code_actuel):
+		if noeud is None:
+			return
+		# Si c'est une feuille, on enregistre l'association code -> caractère
+		if isinstance(noeud, HuffmanLeaf):
+			# Cas particulier : un texte composé d'un seul caractère unique
+			table[code_actuel if code_actuel != "" else "0"] = noeud.character
+			return
+		# 0 à gauche, 1 à droite
+		parcourir(noeud.left, code_actuel + "0")
+		parcourir(noeud.right, code_actuel + "1")
+
+	parcourir(arbre_huffman, "")
+	return table
+"""Encode le texte en binaire à l'aide d'une table inversée {caractère: code} et retourne le flux binaire ainsi que l'arbre."""
+
+def encoder_texte(texte):
+	if not texte:
+		return "", HuffmanInnerNode(None, None)
+
+	feuilles = construire_feuilles(texte)
+	arbre = construire_arbre_huffman(feuilles)
+
+	# On récupère la table {code: char} et on l'inverse pour avoir {char: code}
+	table_decodage = construire_table_de_decodage(arbre)
+	table_encodage = {char: code for code, char in table_decodage.items()}
+
+	# On remplace chaque caractère par son code binaire
+	flux_binaire = "".join(table_encodage[char] for char in texte)
+	return flux_binaire, arbre
+"""Lit le flux binaire bit par bit et reconstruit le texte original grâce à la table de décodage."""
 
 def decoder_flux_binaire(flux_binaire, table_de_decodage):
-	texte: str
-	...
-	return texte
+	texte_liste = []
+	buffer_code = ""
 
+	# On lit le flux bit par bit jusqu'à reconnaître un code valide
+	for bit in flux_binaire:
+		buffer_code += bit
+		if buffer_code in table_de_decodage:
+			texte_liste.append(table_de_decodage[buffer_code])
+			buffer_code = ""
 
+	return "".join(texte_liste)
+
+"""Gère l'interface en ligne de commande pour lancer l'encodage ou le décodage (-d) selon les arguments."""
 def main():
 	if len(argv) == 2:
 		texte = argv[1]
 		flux_binaire, arbre = encoder_texte(texte)
 		table_de_decodage = construire_table_de_decodage(arbre)
+		table_str = ",".join(f"{code}:{char}" for (code, char) in table_de_decodage.items())
 		print(
 			f"Arbre de Huffman : {arbre}\n\n"
 			f"Flux binaire encodé : {flux_binaire}\n\n"
-			f"Table de décodage : {",".join(f"{code}:{char}" for (code, char) in table_de_decodage.items())}\n"
+			f"Table de décodage : {table_str}\n"
 		)
 	
 	elif len(argv) == 4 and argv[1] == "-d":
@@ -106,4 +135,5 @@ def main():
 		exit(1)
 
 
-main()
+if __name__ == "__main__":
+	main()
