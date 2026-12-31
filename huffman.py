@@ -45,13 +45,13 @@ class HuffmanInnerNode:
 
 def construire_feuilles(texte):
 	"""
-	Construit une liste contenant les feuilles de l'arbre de Huffman, à partir de <texte>, triée selon le poids des nœuds.
+	Construit une liste contenant les feuilles de l'arbre de Huffman, à partir de ``texte``, triée selon le poids des nœuds.
 	
 	Arguments:
 	- texte : chaîne de caractère depuis laquelle les nœuds seront construits.
 	
 	Returns:
-	Une liste de feuilles de l'arbre de Huffman correspondant à <texte> triée selon le poids (fréquence du caractère) des nœuds.
+	Une liste de feuilles de l'arbre de Huffman correspondant à ``texte`` triée selon le poids (fréquence du caractère) des nœuds.
 	"""
 	chars = set(texte)
 	
@@ -65,7 +65,7 @@ def construire_feuilles(texte):
 
 def construire_arbre_huffman(feuilles):
 	"""
-	Construit l'arbre de Huffman depuis <feuilles>.
+	Construit l'arbre de Huffman depuis ``feuilles``.
 	
 	Arguments:
 	- feuilles : liste triée de `HuffmanLeaf`.
@@ -88,7 +88,7 @@ def construire_arbre_huffman(feuilles):
 
 def construire_tables(arbre_huffman):
 	"""
-	Parcourt <arbre_huffman> une seule fois (0 à gauche, 1 à droite) pour générer la table d'encodage `{code_binaire: caractère}`, et la table de décodage `{caractère: code_binaire}`.
+	Parcourt ``arbre_huffman`` une seule fois (0 à gauche, 1 à droite) pour générer la table d'encodage `{code_binaire: caractère}`, et la table de décodage `{caractère: code_binaire}`.
 	
 	Arguments:
 	- arbre_huffman : `HuffmanInnerNode` qui est la racine de l'arbre de Huffman.
@@ -115,9 +115,49 @@ def construire_tables(arbre_huffman):
 	return table_encodage, table_decodage
 
 
+def ecrire_table_decodage(table_decodage):
+	"""
+	Renvoie le format textuel de ``table_decodage``.
+
+	Arguments:
+	- table_decodage : dictionnaire de la table de décodage.
+
+	Returns:
+	Une chaine de caractère représentant le format textuel de la table de décodage.
+	"""
+	# Gestion spéciale de "," et ":" dans le format de la table de décodage
+	return ",".join(
+		f"{code}:{char.replace(",", "\\,").replace(":", "\\:")}"
+		for (code, char) in table_decodage.items()
+	)
+
+
+def lire_table_decodage(table_decodage_str):
+	"""
+	Renvoie la table de décodage représentée par le format textuel ``table_decodage_str``.
+
+	Arguments:
+	- table_decodage_str : chaine de caractère représentant le format textuel de la table de décodage.
+
+	Returns:
+	La table de décodage représenté par le format textuel.
+	"""
+	# Découpage en utilisant des expressions régulières pour prendre en compte
+	# que les "," et ":" qui ne sont pas précédés par "\"
+	elements_table_decodage = [
+		re.split(r"(?<!\\):", item)
+		for item in re.split(r"(?<!\\),", table_decodage_str)
+	]
+	elements_table_decodage = [
+		(code, char.replace("\\,", ",").replace("\\:", ":"))
+		for code, char in elements_table_decodage
+	]
+	return dict(elements_table_decodage)
+
+
 def encoder_texte(texte):
 	"""
-	Encode <texte> en binaire à l'aide d'une table d'encodage et retourne le flux binaire ainsi que l'arbre.
+	Encode ``texte`` en binaire à l'aide d'une table d'encodage et retourne le flux binaire ainsi que l'arbre.
 	
 	Arguments:
 	- texte : chaîne de caractères à encoder.
@@ -141,11 +181,11 @@ def encoder_texte(texte):
 
 def decoder_flux_binaire(flux_binaire, table_decodage):
 	"""
-	Lit <flux_binaire> bit par bit et reconstruit le texte original grâce à <table_decodage>.
+	Lit ``flux_binaire`` bit par bit et reconstruit le texte original grâce à ``table_decodage``.
 	
 	Arguments:
 	- flux_binaire : chaîne de caractères binaire du texte encodé.
-	- table_decodage: dictionnaire de décodage sous la forme `{code: caractère}`
+	- table_decodage : dictionnaire de décodage sous la forme `{code: caractère}`
 	"""
 	texte_liste = []
 	buffer_code = ""
@@ -160,6 +200,23 @@ def decoder_flux_binaire(flux_binaire, table_decodage):
 	return "".join(texte_liste)
 
 
+def calculer_taux_compression_et_gain(texte, flux_binaire):
+	"""
+	Calcule le taux de compression et le gain entre ``texte`` et ``flux_binaire``.
+	
+	Arguments:
+	- texte : le texte originale.
+	- flux_binaire : le flux binaire encodé.
+
+	Returns:
+	Un tuple contenant le taux de compression et le gain.
+	"""
+	# taille compressée en bits / taille original en bits (encodage UTF-8)
+	taux_compression = len(flux_binaire) / (len(texte.encode("utf-8")) * 8)
+	gain = 1 - taux_compression
+	return taux_compression, gain
+
+
 def main():
 	"""Gère l'interface en ligne de commande pour lancer l'encodage ou le décodage (-d) selon les arguments."""
 	
@@ -167,31 +224,19 @@ def main():
 		texte = argv[1]
 		flux_binaire, arbre = encoder_texte(texte)
 		_, table_decodage = construire_tables(arbre)
-		# Gestion spéciale de "," et ":" dans le format de la table de décodage
-		table_decodage_str = ",".join(
-			f"{code}:{char.replace(",", "\\,").replace(":", "\\:")}"
-			for (code, char) in table_decodage.items()
-		)
+		table_decodage_str = ecrire_table_decodage(table_decodage)
+		taux_compression, gain = calculer_taux_compression_et_gain(texte, flux_binaire)
 		print(
 			f"Arbre de Huffman : {arbre}\n\n"
 			f"Flux binaire encodé : {flux_binaire}\n\n"
-			f"Table de décodage : {table_decodage_str}\n"
+			f"Table de décodage : {table_decodage_str}\n\n"
+			f"Taux de compression : {taux_compression:.1%}  Gain : {gain:.1%}\n"
 		)
 	
 	elif len(argv) == 4 and argv[1] == "-d":
 		flux_binaire = argv[2]
 		table_decodage_str = argv[3]
-		# Découpage en utilisant des expressions régulières pour prendre en compte
-		# que les "," et ":" qui ne sont pas précédés par "\"
-		elements_table_decodage = [
-			re.split(r"(?<!\\):", item)
-			for item in re.split(r"(?<!\\),", table_decodage_str)
-		]
-		elements_table_decodage = [
-			(code, char.replace("\\,", ",").replace("\\:", ":"))
-			for code, char in elements_table_decodage
-		]
-		table_decodage = dict(elements_table_decodage)
+		table_decodage = lire_table_decodage(table_decodage_str)
 		texte = decoder_flux_binaire(flux_binaire, table_decodage)
 		print(
 			f"Texte décodé : {texte}\n"
@@ -205,4 +250,6 @@ def main():
 		exit(1)
 
 
-main()
+# Executer main seulement si le fichier est exécuté en ligne de commande
+if __name__ == "__main__":
+	main()

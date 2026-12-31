@@ -2,7 +2,9 @@ import tkinter as tk
 from tkinter import messagebox
 from huffman import (
     encoder_texte,
-    construire_table_de_decodage,
+    construire_tables,
+    ecrire_table_decodage,
+    lire_table_decodage,
     decoder_flux_binaire,
 )
 
@@ -14,8 +16,8 @@ def action_encoder():
         return
 
     flux_binaire, arbre = encoder_texte(texte)
-    table = construire_table_de_decodage(arbre)
-    table_str = ",".join(f"{code}:{char}" for code, char in table.items())
+    _, table = construire_tables(arbre)
+    table_str = ecrire_table_decodage(table)
 
     # Affichage du flux binaire
     zone_binaire.delete("1.0", tk.END)
@@ -48,7 +50,7 @@ def action_decoder():
         return
 
     try:
-        table = dict(item.split(":") for item in table_str.split(","))
+        table = lire_table_decodage(table_str)
         texte_decode = decoder_flux_binaire(flux_binaire, table)
         entree_texte.delete("1.0", tk.END)
         entree_texte.insert(tk.END, texte_decode)
@@ -66,7 +68,7 @@ def action_effacer():
 
 # --- Création de la fenêtre principale ---
 fenetre = tk.Tk()
-fenetre.title("Codage de Huffman — Interface Graphique")
+fenetre.title("Codage de Huffman - Interface Graphique")
 fenetre.geometry("620x620")
 fenetre.configure(padx=20, pady=15)
 
