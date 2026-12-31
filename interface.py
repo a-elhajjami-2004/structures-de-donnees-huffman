@@ -67,7 +67,7 @@ def action_effacer():
 # --- Création de la fenêtre principale ---
 fenetre = tk.Tk()
 fenetre.title("Codage de Huffman — Interface Graphique")
-fenetre.geometry("620x520")
+fenetre.geometry("620x620")
 fenetre.configure(padx=20, pady=15)
 
 # Zone texte original
